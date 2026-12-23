@@ -1,0 +1,207 @@
+{
+  "entities": {
+    "Registration": {
+      "title": "Registration",
+      "description": "Attendee registration record for HEARTCODE 2026 keyed by SHA-256 hash of normalized email.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": ".*\\S.*" },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^\\+?[0-9][0-9\\s\\-()]{6,22}$"
+        },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": ".*\\S.*" },
+        "topicsOfInterest": { "type": "array" },
+        "goals": { "type": "string", "minLength": 10, "maxLength": 1200, "pattern": ".*\\S.*" },
+        "privacyConsent": { "type": "boolean" },
+        "emailConsent": { "type": "boolean" },
+        "whatsappConsent": { "type": "boolean" },
+        "portalActive": { "type": "boolean" },
+        "accessTokenHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "event": { "type": "string", "enum": ["HEARTCODE 2026"] },
+        "emailHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "whatsapp",
+        "country",
+        "topicsOfInterest",
+        "goals",
+        "privacyConsent",
+        "emailConsent",
+        "whatsappConsent",
+        "portalActive",
+        "accessTokenHash",
+        "event",
+        "emailHash",
+        "createdAt"
+      ]
+    },
+    "PortalToken": {
+      "title": "PortalToken",
+      "description": "Capability grant keyed by SHA-256 hash of a 256-bit participant access token. Readable by exact get only (never listable) for server-side portal authorization.",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "active": { "type": "boolean" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "whatsapp": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "emailConsent": { "type": "boolean" },
+        "whatsappConsent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "registrationId",
+        "active",
+        "fullName",
+        "email",
+        "whatsapp",
+        "emailConsent",
+        "whatsappConsent",
+        "createdAt"
+      ]
+    },
+    "EventNotification": {
+      "title": "EventNotification",
+      "description": "Scheduled email and WhatsApp reminder record for a registered participant.",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "whatsapp": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "trigger": {
+          "type": "string",
+          "enum": [
+            "immediate",
+            "day1_48h",
+            "day1_24h",
+            "day1_1h",
+            "day1_15m",
+            "day2_48h",
+            "day2_24h",
+            "day2_1h",
+            "day2_15m"
+          ]
+        },
+        "day": { "type": "string", "enum": ["both", "day1", "day2"] },
+        "label": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "scheduledFor": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "emailConsent": { "type": "boolean" },
+        "whatsappConsent": { "type": "boolean" },
+        "emailStatus": {
+          "type": "string",
+          "enum": ["pending", "sent", "failed", "not_configured", "skipped_no_consent"]
+        },
+        "whatsappStatus": {
+          "type": "string",
+          "enum": ["pending", "sent", "failed", "not_configured", "skipped_no_consent"]
+        },
+        "emailError": { "type": "string", "maxLength": 500 },
+        "whatsappError": { "type": "string", "maxLength": 500 },
+        "attempts": { "type": "number" },
+        "lastAttemptAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "registrationId",
+        "fullName",
+        "email",
+        "whatsapp",
+        "trigger",
+        "day",
+        "label",
+        "scheduledFor",
+        "emailConsent",
+        "whatsappConsent",
+        "emailStatus",
+        "whatsappStatus",
+        "emailError",
+        "whatsappError",
+        "attempts",
+        "lastAttemptAt",
+        "createdAt"
+      ]
+    },
+    "MeetingsConfig": {
+      "title": "MeetingsConfig",
+      "description": "Private Day 1 and Day 2 Zoom meeting details accessible strictly to verified organizers.",
+      "type": "object",
+      "properties": {
+        "portalAccessEnabled": { "type": "boolean" },
+        "day1": { "type": "object" },
+        "day2": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["portalAccessEnabled", "day1", "day2", "updatedAt"]
+    },
+    "PublicPortalStatus": {
+      "title": "PublicPortalStatus",
+      "description": "Non-sensitive portal availability flag containing no meeting links or passcodes.",
+      "type": "object",
+      "properties": {
+        "portalAccessEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["portalAccessEnabled", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted organizer account authorized to manage meetings and review registrations.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["organizer"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Attendee registrations keyed by email SHA-256 hash."
+    },
+    "/portal_tokens/{tokenHash}": {
+      "schema": { "$ref": "#/entities/PortalToken" },
+      "description": "Capability token grants for server-side Event Access Portal authorization."
+    },
+    "/event_notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/EventNotification" },
+      "description": "Scheduled and sent email/WhatsApp reminder logs."
+    },
+    "/meetings/{docId}": {
+      "schema": { "$ref": "#/entities/MeetingsConfig" },
+      "description": "Private Zoom meeting configuration restricted strictly to admins."
+    },
+    "/event_config/{docId}": {
+      "schema": { "$ref": "#/entities/PublicPortalStatus" },
+      "description": "Non-sensitive portal open/closed flag readable by exact doc ID."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Read-only organizer allowlist documents managed in Firebase Console."
+    }
+  }
+}

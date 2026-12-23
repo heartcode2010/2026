@@ -1,0 +1,6 @@
+{
+  "name": "HEARTCODE 2026",
+  "description": "The Knowledge & Human Advancement Experience — Two Days. Nine Pillars. One Mission: Empowering a Generation. Online conference hosted by Ambassador Heartcode, 29–30 December 2026.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

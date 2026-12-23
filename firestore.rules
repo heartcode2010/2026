@@ -1,0 +1,398 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSha256(id) {
+      return id is string && id.size() == 64 && id.matches('^[a-f0-9]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'aniebietabasienobong@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function validPillars() {
+      return [
+        'Human Development',
+        'Education',
+        'Artificial Intelligence',
+        'Research & Critical Reasoning',
+        'Technology',
+        'Communication',
+        'Opportunities & Entrepreneurship',
+        'Digital Literacy',
+        'Economic & Financial Literacy'
+      ];
+    }
+
+    function validTriggers() {
+      return [
+        'immediate',
+        'day1_48h',
+        'day1_24h',
+        'day1_1h',
+        'day1_15m',
+        'day2_48h',
+        'day2_24h',
+        'day2_1h',
+        'day2_15m'
+      ];
+    }
+
+    function validDeliveryStatuses() {
+      return ['pending', 'sent', 'failed', 'not_configured', 'skipped_no_consent'];
+    }
+
+    function isValidRegistration(data, registrationId) {
+      return data.keys().hasAll([
+          'fullName',
+          'email',
+          'whatsapp',
+          'country',
+          'topicsOfInterest',
+          'goals',
+          'privacyConsent',
+          'emailConsent',
+          'whatsappConsent',
+          'portalActive',
+          'accessTokenHash',
+          'event',
+          'emailHash',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName',
+          'email',
+          'whatsapp',
+          'country',
+          'topicsOfInterest',
+          'goals',
+          'privacyConsent',
+          'emailConsent',
+          'whatsappConsent',
+          'portalActive',
+          'accessTokenHash',
+          'event',
+          'emailHash',
+          'createdAt'
+        ])
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.fullName.matches('.*\\S.*')
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$')
+        && data.whatsapp is string
+        && data.whatsapp.size() >= 7
+        && data.whatsapp.size() <= 24
+        && data.whatsapp.matches('^\\+?[0-9][0-9\\s\\-()]{6,22}$')
+        && data.country is string
+        && data.country.size() >= 2
+        && data.country.size() <= 80
+        && data.country.matches('.*\\S.*')
+        && data.topicsOfInterest is list
+        && data.topicsOfInterest.size() >= 1
+        && data.topicsOfInterest.size() <= 9
+        && data.topicsOfInterest[0] is string
+        && data.topicsOfInterest.hasOnly(validPillars())
+        && data.goals is string
+        && data.goals.size() >= 10
+        && data.goals.size() <= 1200
+        && data.goals.matches('.*\\S.*')
+        && data.privacyConsent is bool
+        && data.privacyConsent == true
+        && data.emailConsent is bool
+        && data.whatsappConsent is bool
+        && data.portalActive is bool
+        && isSha256(data.accessTokenHash)
+        && data.event is string
+        && data.event == 'HEARTCODE 2026'
+        && isSha256(data.emailHash)
+        && data.emailHash == registrationId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPortalTokenCreate(data, tokenHash) {
+      return isSha256(tokenHash)
+        && data.keys().hasAll([
+          'registrationId',
+          'active',
+          'fullName',
+          'email',
+          'whatsapp',
+          'emailConsent',
+          'whatsappConsent',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'registrationId',
+          'active',
+          'fullName',
+          'email',
+          'whatsapp',
+          'emailConsent',
+          'whatsappConsent',
+          'createdAt'
+        ])
+        && isSha256(data.registrationId)
+        && data.active is bool
+        && data.active == true
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$')
+        && data.whatsapp is string
+        && data.whatsapp.size() >= 7
+        && data.whatsapp.size() <= 24
+        && data.whatsapp.matches('^\\+?[0-9][0-9\\s\\-()]{6,22}$')
+        && data.emailConsent is bool
+        && data.whatsappConsent is bool
+        && data.createdAt == request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'registrationId',
+          'fullName',
+          'email',
+          'whatsapp',
+          'trigger',
+          'day',
+          'label',
+          'scheduledFor',
+          'emailConsent',
+          'whatsappConsent',
+          'emailStatus',
+          'whatsappStatus',
+          'emailError',
+          'whatsappError',
+          'attempts',
+          'lastAttemptAt',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'registrationId',
+          'fullName',
+          'email',
+          'whatsapp',
+          'trigger',
+          'day',
+          'label',
+          'scheduledFor',
+          'emailConsent',
+          'whatsappConsent',
+          'emailStatus',
+          'whatsappStatus',
+          'emailError',
+          'whatsappError',
+          'attempts',
+          'lastAttemptAt',
+          'createdAt'
+        ])
+        && isSha256(data.registrationId)
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$')
+        && data.whatsapp is string
+        && data.whatsapp.size() >= 7
+        && data.whatsapp.size() <= 24
+        && data.trigger is string
+        && validTriggers().hasAny([data.trigger])
+        && data.day is string
+        && ['both', 'day1', 'day2'].hasAny([data.day])
+        && data.label is string
+        && data.label.size() >= 2
+        && data.label.size() <= 100
+        && data.scheduledFor is string
+        && data.scheduledFor.size() >= 10
+        && data.scheduledFor.size() <= 40
+        && data.emailConsent is bool
+        && data.whatsappConsent is bool
+        && data.emailStatus is string
+        && validDeliveryStatuses().hasAny([data.emailStatus])
+        && data.whatsappStatus is string
+        && validDeliveryStatuses().hasAny([data.whatsappStatus])
+        && data.emailError is string
+        && data.emailError.size() <= 500
+        && data.whatsappError is string
+        && data.whatsappError.size() <= 500
+        && data.attempts is number
+        && data.attempts >= 0
+        && data.attempts <= 1000
+        && data.lastAttemptAt is string
+        && data.lastAttemptAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicStatus(data) {
+      return data.keys().hasAll(['portalAccessEnabled', 'updatedAt'])
+        && data.keys().hasOnly(['portalAccessEnabled', 'updatedAt'])
+        && data.portalAccessEnabled is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMeetingEntry(m) {
+      return m is map
+        && m.keys().hasAll(['title', 'dateLabel', 'timeLabel', 'platform', 'meetingId', 'passcode', 'joinUrl', 'startIso', 'endIso'])
+        && m.keys().hasOnly(['title', 'dateLabel', 'timeLabel', 'platform', 'meetingId', 'passcode', 'joinUrl', 'startIso', 'endIso'])
+        && m.title is string && m.title.size() >= 2 && m.title.size() <= 120
+        && m.dateLabel is string && m.dateLabel.size() >= 2 && m.dateLabel.size() <= 80
+        && m.timeLabel is string && m.timeLabel.size() >= 2 && m.timeLabel.size() <= 80
+        && m.platform is string && m.platform.size() >= 2 && m.platform.size() <= 40
+        && m.meetingId is string && m.meetingId.size() >= 4 && m.meetingId.size() <= 40
+        && m.passcode is string && m.passcode.size() >= 1 && m.passcode.size() <= 40
+        && m.joinUrl is string && m.joinUrl.size() >= 10 && m.joinUrl.size() <= 500 && m.joinUrl.matches('^https://.*')
+        && m.startIso is string && m.startIso.size() >= 10 && m.startIso.size() <= 40
+        && m.endIso is string && m.endIso.size() >= 10 && m.endIso.size() <= 40;
+    }
+
+    function isValidMeetingsConfig(data) {
+      return data.keys().hasAll(['portalAccessEnabled', 'day1', 'day2', 'updatedAt'])
+        && data.keys().hasOnly(['portalAccessEnabled', 'day1', 'day2', 'updatedAt'])
+        && data.portalAccessEnabled is bool
+        && isValidMeetingEntry(data.day1)
+        && isValidMeetingEntry(data.day2)
+        && data.updatedAt == request.time;
+    }
+
+    // Attendee registrations: create-only for public attendees (duplicate email prevented atomically
+    // via SHA-256 doc ID). Admin may read, list, toggle portalActive, or delete.
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(registrationId)
+        && isSha256(registrationId)
+        && isValidRegistration(incoming(), registrationId)
+        && incoming().portalActive == true
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/portal_tokens/$(incoming().accessTokenHash));
+      allow update: if isValidId(registrationId)
+        && isAdmin()
+        && isValidRegistration(incoming(), registrationId)
+        && incoming().emailHash == existing().emailHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['portalActive']);
+      allow delete: if isValidId(registrationId) && isAdmin();
+    }
+
+    // Capability tokens for server-side Event Access Portal authorization.
+    // Exact get allowed ONLY for callers possessing the unguessable 256-bit SHA-256 hash.
+    // Never listable. Creation requires atomic co-creation of the parent registration.
+    match /portal_tokens/{tokenHash} {
+      allow get: if isSha256(tokenHash);
+      allow list: if false;
+      allow create: if isSha256(tokenHash)
+        && isValidPortalTokenCreate(incoming(), tokenHash)
+        && existsAfter(/databases/$(database)/documents/registrations/$(incoming().registrationId));
+      allow update: if isSha256(tokenHash)
+        && isAdmin()
+        && incoming().active is bool
+        && incoming().registrationId == existing().registrationId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['active']);
+      allow delete: if isSha256(tokenHash) && isAdmin();
+    }
+
+    // Scheduled email and WhatsApp notifications.
+    // Created atomically alongside registration with initial pending/skipped status only.
+    // Read, list, update (delivery status/resend logs), and delete restricted to admins.
+    match /event_notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time
+        && incoming().attempts == 0
+        && incoming().emailError == ''
+        && incoming().whatsappError == ''
+        && incoming().lastAttemptAt == ''
+        && (incoming().emailStatus == 'pending' || incoming().emailStatus == 'skipped_no_consent')
+        && (incoming().whatsappStatus == 'pending' || incoming().whatsappStatus == 'skipped_no_consent')
+        && existsAfter(/databases/$(database)/documents/registrations/$(incoming().registrationId));
+      allow update: if isValidId(notificationId)
+        && isAdmin()
+        && isValidNotification(incoming())
+        && incoming().registrationId == existing().registrationId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'emailStatus',
+          'whatsappStatus',
+          'emailError',
+          'whatsappError',
+          'attempts',
+          'lastAttemptAt'
+        ]);
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    // Private Zoom meeting details: strictly admin-only. Never readable by public clients.
+    match /meetings/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId)
+        && isAdmin()
+        && isValidMeetingsConfig(incoming());
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // Non-sensitive portal availability flag (no Zoom links or passcodes).
+    match /event_config/{docId} {
+      allow get: if docId == 'public_status';
+      allow list: if false;
+      allow create, update: if docId == 'public_status'
+        && isAdmin()
+        && isValidPublicStatus(incoming());
+      allow delete: if false;
+    }
+
+    // Organizer allowlist: strictly immutable from clients.
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId)
+        && isSignedIn()
+        && request.auth.token.email_verified == true
+        && (request.auth.uid == adminId || isVerifiedAdminEmail());
+      allow list: if isVerifiedAdminEmail();
+      allow create, update, delete: if false;
+    }
+  }
+}
